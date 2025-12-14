@@ -6,10 +6,8 @@
 
 #include "stm32f10x.h"                  // Device header
 #include "Init.h"
-#include "Motor.h"
 #include "Serial.h"
 #include "OLED.h"
-#include "Sensor.h"
 #include "Menu.h"
 
 /* ==============================================================================================
@@ -315,42 +313,9 @@ void Set_OC_value(TIM_TypeDef *TIMx, uint8_t channel, int CCR_value)
                                        中断服务函数
    ============================================================================================== */
 
-MotorTypeDef LEFT_MOTOR = {
-    TIM3,
-    0,
-    0,
-    0,
-    0,
-}
-,RIGHT_MOTOR = {
-    TIM4,
-    0,
-    0,
-    0,
-    0,
-};
-
-PIDTypeDef LEFT_PID = {
-    1,                // 比例系数
-    1,                   // 积分系数  
-    1,                   // 微分系数
-    5,                // 积分限幅
-    0,                    // 积分项累计值
-    1000,          // 输出限幅
-    0,             // 当前误差
-    0,           // 上一次误差
-}, RIGHT_PID = {
-    1,                // 比例系数
-    1,                   // 积分系数  
-    1,                   // 微分系数
-    5,                // 积分限幅
-    0,                    // 积分项累计值
-    1000,          // 输出限幅
-    0,             // 当前误差
-    0,   
-};
-
 int Freq_Counter = 0;
+int Prev_Button[3], Cur_Button[3];
+
 /**
  * @brief TIM2中断服务函数
  * @note Freq_Counter用于定时，
@@ -362,7 +327,29 @@ void TIM2_IRQHandler(void)
         if(Freq_Counter >= 10){
 			Freq_Counter = 0;
             //////////////////////////////
+            Refresh_Menu_Data();
+            Prev_Button[0] = Cur_Button[0];
+            Prev_Button[1] = Cur_Button[1];
+            Prev_Button[2] = Cur_Button[2];
+            Cur_Button[0] = GPIO_ReadInputDataBit(GPIOB, GPIO_Pin_15);
+            Cur_Button[1] = GPIO_ReadInputDataBit(GPIOA, GPIO_Pin_9);
+            Cur_Button[2] = GPIO_ReadInputDataBit(GPIOA, GPIO_Pin_11);
 
+            for(int i = 0;i < 3;i++){
+                if(Prev_Button[i] == SET && Cur_Button[i] == RESET){
+                    switch(i){
+                        case 0:
+                            up();
+                            break;
+                        case 1:
+                            confirm();
+                            break;
+                        case 2:
+                            backward();
+                            break;
+                    }
+                }
+            }
             //////////////////////////////
         }
         TIM_ClearITPendingBit(TIM2, TIM_IT_Update);

@@ -8,6 +8,7 @@
 #include "stm32f10x.h"                  // Device header
 #include "OLED.h"
 #include "Delay.h"
+#include "AD.h"
 
 /* ==============================================================================================
                                         枚举类型定义
@@ -29,6 +30,9 @@ enum option_mode {
  */
 enum interface_id {
     MENU_MAIN,      // 0 - 主菜单
+    MENU_ADC,
+    MENU_STORE,
+    MENU_IMU,
 	NONE_INTERFACE,
 };
 
@@ -68,6 +72,7 @@ typedef struct {
     short super_interface;             // 父级界面索引
     short subinterface[4];             // 子级界面索引
     short allow_edit;                  // 是否允许编辑模式：0禁止，1允许
+    short allow_select;                // 是否允许选择
 } Interface_TypeDef;
 
 /* ==============================================================================================
@@ -79,17 +84,57 @@ typedef struct {
  * @note 预定义所有菜单界面的结构和内容
  */
 Interface_TypeDef interface[100] = {
-    [0] = {    // 主菜单界面
+    [MENU_MAIN] = {    // 主菜单界面
         .option_count = 3,
-        .option_text = {"", "Boot", "Speed", ""},
-        .option_mode = {NONE_MODE, PURE_TEXT, EDITABLE, NONE_MODE},
-        .option_value = {-1, 0, 0, -1},
-        .value_range = {0, 2, 9, -1},
-        .value_mode = INTEGER,
-        .value_length = 1,
+        .option_text = {"ADC", "Store", "IMU", ""},
+        .option_mode = {SUBINTERFACE, SUBINTERFACE, SUBINTERFACE, NONE_MODE},
+        .option_value = {-1, -1, -1, -1},
+        .value_range = {-1, -1, -1, -1},
+        .value_mode = NAN_MODE,
+        .value_length = -1,
+        .super_interface = MENU_MAIN,
+        .subinterface = {MENU_ADC, MENU_STORE, MENU_IMU, NONE_INTERFACE},
+        .allow_edit = 0,
+        .allow_select = 1,
+    },
+    [MENU_ADC] = {    // ADC界面
+        .option_count = 3,
+        .option_text = {"POT val:", "NTC val:", "LDR val:", ""},
+        .option_mode = {PURE_TEXT, PURE_TEXT, PURE_TEXT, NONE_MODE},
+        .option_value = {-1, -1, -1, -1},
+        .value_range = {-1, -1, -1, -1},
+        .value_mode = NAN_MODE,
+        .value_length = -1,
         .super_interface = MENU_MAIN,
         .subinterface = {NONE_INTERFACE, NONE_INTERFACE, NONE_INTERFACE, NONE_INTERFACE},
-        .allow_edit = 1,
+        .allow_edit = 0,
+        .allow_select = 0,
+    },
+    [MENU_STORE] = {    // STORE界面
+        .option_count = 3,
+        .option_text = {"POT val:", "NTC val:", "LDR val:", ""},
+        .option_mode = {PURE_TEXT, PURE_TEXT, PURE_TEXT, NONE_MODE},
+        .option_value = {-1, -1, -1, -1},
+        .value_range = {-1, -1, -1, -1},
+        .value_mode = NAN_MODE,
+        .value_length = -1,
+        .super_interface = MENU_MAIN,
+        .subinterface = {NONE_INTERFACE, NONE_INTERFACE, NONE_INTERFACE, NONE_INTERFACE},
+        .allow_edit = 0,
+        .allow_select = 0,
+    },
+    [MENU_IMU] = {    // IMU界面
+        .option_count = 3,
+        .option_text = {"Pitch:", "Roll:", "Yaw:", ""},
+        .option_mode = {PURE_TEXT, PURE_TEXT, PURE_TEXT, NONE_MODE},
+        .option_value = {-1, -1, -1, -1},
+        .value_range = {-1, -1, -1, -1},
+        .value_mode = NAN_MODE,
+        .value_length = -1,
+        .super_interface = MENU_MAIN,
+        .subinterface = {NONE_INTERFACE, NONE_INTERFACE, NONE_INTERFACE, NONE_INTERFACE},
+        .allow_edit = 0,
+        .allow_select = 0,
     },
 };
 
@@ -127,43 +172,16 @@ void show_interface(void) {
     
     // 显示选项文本
     for (int i = 0; i < interface[current_interface].option_count; i++) {
-        OLED_ShowString(i, 3, interface[current_interface].option_text[i]);
+        OLED_ShowString(i + 1, 3, interface[current_interface].option_text[i]);
     }
     
-    // 显示可编辑项的数值
-    for (int i = 0; i <= interface[current_interface].option_count; i++) {
-        if (interface[current_interface].option_mode[i] == EDITABLE) {
-            if (interface[current_interface].value_mode == FRACTION) {
-                // 小数显示处理
-                int value = interface[current_interface].option_value[i];
-                
-                if (value < 0) {
-                    value = -value;
-                    OLED_ShowChar(i + 1, 13, '-');
-                } else {
-                    OLED_ShowChar(i + 1, 13, ' ');
-                }
-                
-                int int_part = value / 10;
-                int fraction_part = value % 10;
-                OLED_ShowNum(i+1, 14, int_part, 1);
-                OLED_ShowChar(i+1, 15, '.');
-                OLED_ShowNum(i+1, 16, fraction_part, 1);
+}
 
-            } else {
-                // 整数显示处理
-                int value = interface[current_interface].option_value[i];
-                OLED_ShowNum(i+1, 14, value, interface[current_interface].value_length);
-            }                
-        }
-    }
-    
-    // 显示编辑模式指示器
-    if(current_state == EDIT_MODE)
-        OLED_ShowChar(1, 16, 'E');
-    else
-        OLED_ShowChar(1, 16, ' ');
-    
+void Refresh_Menu_Data(void){
+    // 服了这个了
+    if(current_interface == MENU_ADC)
+        for(int i = 0;i < 3;i++)
+            OLED_ShowNum(i + 1, 11, AD_GetValue(i), 4);
 }
 
 /* ==============================================================================================
@@ -241,7 +259,7 @@ void confirm(void) {
         // 进入子菜单
         current_interface = interface[current_interface].subinterface[current_selection];
         temp_pos = current_selection;  // 保存当前位置
-        current_selection = 1;         // 重置为第一个选项
+        current_selection = 0;         // 重置为第一个选项
         OLED_Clear();
     } else if (selection_mode == EDITABLE) {
         // 切换编辑模式
@@ -255,6 +273,8 @@ void confirm(void) {
     } else if (selection_mode == INTERACTIBLE) {
         // 执行交互功能（待扩展）
     }
+
+    show_interface();
 }
 
 /**
@@ -272,6 +292,7 @@ void backward(void) {
         current_selection = temp_pos;  // 恢复之前的选择位置
         OLED_Clear();
     }
+
     show_interface();
 }
 

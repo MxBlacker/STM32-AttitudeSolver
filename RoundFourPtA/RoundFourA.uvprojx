@@ -134,7 +134,7 @@
             <RunIndependent>0</RunIndependent>
             <UpdateFlashBeforeDebugging>1</UpdateFlashBeforeDebugging>
             <Capability>1</Capability>
-            <DriverSelection>4100</DriverSelection>
+            <DriverSelection>4096</DriverSelection>
           </Flash1>
           <bUseTDR>1</bUseTDR>
           <Flash2>BIN\UL2CM3.DLL</Flash2>
@@ -336,7 +336,7 @@
               <MiscControls></MiscControls>
               <Define>USE_STDPERIPH_DRIVER</Define>
               <Undefine></Undefine>
-              <IncludePath>.\Start;.\User;.\Header;.\Library;.\PrebuiltHeader</IncludePath>
+              <IncludePath>.\Start;.\User;.\Header;.\Library;.\PrebuiltHeader;.\System</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -481,16 +481,6 @@
               <FilePath>.\Header\Serial.h</FilePath>
             </File>
             <File>
-              <FileName>Motor.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Header\Motor.c</FilePath>
-            </File>
-            <File>
-              <FileName>Motor.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Header\Motor.h</FilePath>
-            </File>
-            <File>
               <FileName>Init.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Header\Init.c</FilePath>
@@ -501,14 +491,14 @@
               <FilePath>.\Header\Init.h</FilePath>
             </File>
             <File>
-              <FileName>Sensor.c</FileName>
+              <FileName>AD.c</FileName>
               <FileType>1</FileType>
-              <FilePath>.\Header\Sensor.c</FilePath>
+              <FilePath>.\Header\AD.c</FilePath>
             </File>
             <File>
-              <FileName>Sensor.h</FileName>
+              <FileName>AD.h</FileName>
               <FileType>5</FileType>
-              <FilePath>.\Header\Sensor.h</FilePath>
+              <FilePath>.\Header\AD.h</FilePath>
             </File>
           </Files>
         </Group>
@@ -774,6 +764,21 @@
               <FileName>OLED_Font.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\PrebuiltHeader\OLED_Font.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>System</GroupName>
+          <Files>
+            <File>
+              <FileName>MyDMA.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\System\MyDMA.c</FilePath>
+            </File>
+            <File>
+              <FileName>MyDMA.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\System\MyDMA.h</FilePath>
             </File>
           </Files>
         </Group>
