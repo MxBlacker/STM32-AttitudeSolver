@@ -9,6 +9,7 @@
 #include "OLED.h"
 #include "Delay.h"
 #include "AD.h"
+#include "W25Q64.h"
 
 /* ==============================================================================================
                                         枚举类型定义
@@ -99,7 +100,7 @@ Interface_TypeDef interface[100] = {
     },
     [MENU_ADC] = {    // ADC界面
         .option_count = 3,
-        .option_text = {"POT val:", "NTC val:", "LDR val:", ""},
+        .option_text = {"POT val:", "LDR val:", "NTC val:", ""},
         .option_mode = {PURE_TEXT, PURE_TEXT, PURE_TEXT, NONE_MODE},
         .option_value = {-1, -1, -1, -1},
         .value_range = {-1, -1, -1, -1},
@@ -112,7 +113,7 @@ Interface_TypeDef interface[100] = {
     },
     [MENU_STORE] = {    // STORE界面
         .option_count = 3,
-        .option_text = {"POT val:", "NTC val:", "LDR val:", ""},
+        .option_text = {"POT val:", "LDR val:", "NTC val:", ""},
         .option_mode = {PURE_TEXT, PURE_TEXT, PURE_TEXT, NONE_MODE},
         .option_value = {-1, -1, -1, -1},
         .value_range = {-1, -1, -1, -1},
@@ -177,11 +178,52 @@ void show_interface(void) {
     
 }
 
+void Decode_Array(uint8_t* Array, uint16_t *Truer_Array, uint16_t Count){
+    for(int i = 0; i < Count; i++){
+        uint16_t high_byte = Array[i*2 + 1]; // 高字节
+        uint16_t low_byte = Array[i*2];      // 低字节
+        Truer_Array[i] = (high_byte << 8) | low_byte;
+    }
+}
+
+uint8_t DataArray[6]; // 是这样的，ADC一个数字需要两个字节来存，就很傻逼
+uint16_t Truer_DataArray[3];
 void Refresh_Menu_Data(void){
     // 服了这个了
-    if(current_interface == MENU_ADC)
+    if(current_interface == MENU_ADC){
         for(int i = 0;i < 3;i++)
             OLED_ShowNum(i + 1, 11, AD_GetValue(i), 4);
+    }
+
+    if(current_interface == MENU_STORE){
+        W25Q64_ReadData(0x000000, DataArray, 6);
+        Decode_Array(DataArray, Truer_DataArray, 3);
+        for(int i = 0;i < 3;i++)
+            OLED_ShowNum(i + 1, 11, Truer_DataArray[i], 4);
+    }
+}
+
+void Encode_Array(uint16_t* Array, uint8_t *Truer_Array, uint16_t Count){
+    for(int i = 0;i < Count;i++){
+        Array[i] = (uint16_t)AD_GetValue(i);
+        Truer_Array[i*2] = Array[i] & 0xFF; // 取低8位
+        Truer_Array[i*2 + 1] = Array[i] >> 8; // 取高4位
+    }
+}
+
+uint16_t SendArray[3];
+uint8_t Truer_SendArray[6]; // 思路是这样的，12位分为低八位和高八位，俩俩一组
+void Menu_SaveData(void){
+    if(current_interface == MENU_ADC){
+        W25Q64_SectorErase(0x000000);
+        Encode_Array(SendArray, Truer_SendArray, 3);
+        W25Q64_PageProgram(0x000000, Truer_SendArray, 6);
+        OLED_ShowString(4, 1, "SAVED!");
+    }
+    if(current_interface == MENU_STORE){
+        W25Q64_SectorErase(0x000000);
+        OLED_ShowString(4, 1, "CLEARD!");
+    }
 }
 
 /* ==============================================================================================

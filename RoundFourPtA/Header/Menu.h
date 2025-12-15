@@ -30,5 +30,6 @@ void confirm(void);
 void backward(void);
 
 void Refresh_Menu_Data(void);
+void Menu_SaveData(void);
 
 #endif

@@ -10,6 +10,7 @@
 #include "OLED.h"
 #include "Init.h"
 #include "AD.h"
+#include "W25Q64.h"
 
 int main(void){
 	// 以防万一，开一下时钟
@@ -35,6 +36,9 @@ int main(void){
 
     // ADC初始化
     AD_Init();
+
+    // W25Q64初始化
+    W25Q64_Init();
 
     while(1){
         

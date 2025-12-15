@@ -315,6 +315,7 @@ void Set_OC_value(TIM_TypeDef *TIMx, uint8_t channel, int CCR_value)
 
 int Freq_Counter = 0;
 int Prev_Button[3], Cur_Button[3];
+int Hold_Counter = 0;
 
 /**
  * @brief TIM2中断服务函数
@@ -348,6 +349,16 @@ void TIM2_IRQHandler(void)
                             backward();
                             break;
                     }
+                }
+                // 长按判定
+                if(Prev_Button[1] == SET && Cur_Button[1] == SET){
+                    Hold_Counter++;
+                    if(Hold_Counter > 100){
+                        Menu_SaveData();
+                        Hold_Counter = 0;
+                    }
+                }else{
+                    Hold_Counter = 0;
                 }
             }
             //////////////////////////////
