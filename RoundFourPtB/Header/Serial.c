@@ -1,24 +1,13 @@
 #include "stm32f10x.h"                  // Device header
 #include <stdio.h>
 #include <stdarg.h>
-
 #include "Init.h"
 
-/* ==============================================================================================
-                                        全局变量定义
-   ============================================================================================== */
+#define USART_TX_PIN GPIO_Pin_0
+#define USART_RX_PIN GPIO_Pin_1
+#define USART_PORT GPIOB
 
-/**
- * @brief 串口接收数据缓冲区
- * @note 虽然分配了6字节空间，但速度值范围-1000~1000实际需要5字节
- *       格式: "@数据%" 或 "@-数据%"
- */
 uint8_t Serial_RxData[6];
-
-/**
- * @brief 串口接收完成标志
- * @note 当标志为1时表示收到完整数据包，可读取Serial_RxData
- */
 int Serial_RxFlag = 0;
 
 /* ==============================================================================================
@@ -38,16 +27,16 @@ void USART1_Serial_Init(void)
     
     // 使能USART1和GPIOA时钟
     RCC_APB2PeriphClockCmd(RCC_APB2Periph_USART1, ENABLE);
-    RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOA, ENABLE);
+    RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOB, ENABLE);
 
     /* ======================================================================
                                Step 2: GPIO配置
        ====================================================================== */
     
     // PA9: USART1_TX - 复用推挽输出
-    GPIOx_Init(GPIOA, GPIO_Mode_AF_PP, GPIO_Pin_9, GPIO_Speed_50MHz);
+    GPIOx_Init(USART_PORT, GPIO_Mode_AF_PP, USART_TX_PIN, GPIO_Speed_50MHz);
     // PA10: USART1_RX - 上拉输入
-    GPIOx_Init(GPIOA, GPIO_Mode_IPU, GPIO_Pin_10, GPIO_Speed_50MHz);
+    GPIOx_Init(USART_PORT, GPIO_Mode_IPU, USART_RX_PIN, GPIO_Speed_50MHz);
 
     /* ======================================================================
                                Step 3: USART参数配置
@@ -158,40 +147,10 @@ uint8_t Serial_GetRxFlag(void)
     return 0;
 }
 
-/**
- * @brief 转换接收数据为整数值
- * @return 转换后的16位有符号整数
- * @note 支持负数格式，如"@-123%" 转换为 -123
- */
-int16_t Transfer_RxData(void)
-{    
-    int index = 0, sign = 1;
-    
-    // 检查符号位
-    if (Serial_RxData[index] == '-') {
-        sign = -1; 
-        index++;
-    } 
-    
-    // 转换数字部分
-    int16_t num_data = 0;
-    for (; Serial_RxData[index] != '\0'; index++) {
-        num_data = num_data * 10 + (Serial_RxData[index] - '0');
-    }
-    
-    return num_data * sign;
-}
-
 /* ==============================================================================================
                                         中断服务函数
    ============================================================================================== */
 
-/**
- * @brief USART1中断服务函数
- * @note 使用状态机解析数据包，格式: "@数据%"
- *       状态0: 等待包头'@'
- *       状态1: 接收数据，遇到'%'结束
- */
 void USART1_IRQHandler(void) 
 {
     static uint8_t Rx_State = 0;    // 接收状态机状态
@@ -199,41 +158,13 @@ void USART1_IRQHandler(void)
     
     // 检查接收中断标志
     if (USART_GetITStatus(USART1, USART_IT_RXNE) == SET) {
+		////////////////////////////////////////////////////////
         uint8_t RxData = USART_ReceiveData(USART1);
         
-        switch (Rx_State) {
-            case 0: // 状态0: 等待包头'@'
-                if (RxData == '@') {
-                    Rx_State = 1;   // 进入数据接收状态
-                    index = 0;      // 重置缓冲区索引
-                }
-                break;
-                
-            case 1: // 状态1: 接收数据
-                if (RxData == '%') { 
-                    // 收到包尾，完成接收
-                    Serial_RxData[index] = '\0';    // 添加字符串结束符
-                    Rx_State = 0;                   // 返回等待状态
-                    Serial_RxFlag = 1;              // 设置接收完成标志
-                } 
-                else if (index < sizeof(Serial_RxData) - 1) { 
-                    // 正常数据，存入缓冲区
-                    Serial_RxData[index++] = RxData;
-                } 
-                else { 
-                    // 数据过长，重置状态机
-                    Rx_State = 0;
-                }
-                break;
-        }
+		
         
-        // 清除中断标志
+        /////////////////////////////////////////////////////////
         USART_ClearITPendingBit(USART1, USART_IT_RXNE);
     }
 }
 
-// 使用示例:
-// if (Serial_GetRxFlag() == 1) {
-//     int16_t speed = Transfer_RxData();
-//     Serial_Printf("Received speed: %d\r\n", speed);
-// }

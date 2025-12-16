@@ -441,26 +441,6 @@
           <GroupName>Header</GroupName>
           <Files>
             <File>
-              <FileName>EXTI.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Header\EXTI.c</FilePath>
-            </File>
-            <File>
-              <FileName>EXTI.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Header\EXTI.h</FilePath>
-            </File>
-            <File>
-              <FileName>Menu.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Header\Menu.c</FilePath>
-            </File>
-            <File>
-              <FileName>Menu.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Header\Menu.h</FilePath>
-            </File>
-            <File>
               <FileName>Timer.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Header\Timer.c</FilePath>
@@ -469,26 +449,6 @@
               <FileName>Timer.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Header\Timer.h</FilePath>
-            </File>
-            <File>
-              <FileName>Serial.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Header\Serial.c</FilePath>
-            </File>
-            <File>
-              <FileName>Serial.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Header\Serial.h</FilePath>
-            </File>
-            <File>
-              <FileName>Motor.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\Header\Motor.c</FilePath>
-            </File>
-            <File>
-              <FileName>Motor.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\Header\Motor.h</FilePath>
             </File>
             <File>
               <FileName>Init.c</FileName>
@@ -501,14 +461,49 @@
               <FilePath>.\Header\Init.h</FilePath>
             </File>
             <File>
-              <FileName>Sensor.c</FileName>
+              <FileName>MyI2C.c</FileName>
               <FileType>1</FileType>
-              <FilePath>.\Header\Sensor.c</FilePath>
+              <FilePath>.\Header\MyI2C.c</FilePath>
             </File>
             <File>
-              <FileName>Sensor.h</FileName>
+              <FileName>MyI2C.h</FileName>
               <FileType>5</FileType>
-              <FilePath>.\Header\Sensor.h</FilePath>
+              <FilePath>.\Header\MyI2C.h</FilePath>
+            </File>
+            <File>
+              <FileName>MPU6050.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Header\MPU6050.c</FilePath>
+            </File>
+            <File>
+              <FileName>MPU6050.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Header\MPU6050.h</FilePath>
+            </File>
+            <File>
+              <FileName>MPU6050_Reg.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Header\MPU6050_Reg.h</FilePath>
+            </File>
+            <File>
+              <FileName>Attitude.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Header\Attitude.c</FilePath>
+            </File>
+            <File>
+              <FileName>Attitude.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Header\Attitude.h</FilePath>
+            </File>
+            <File>
+              <FileName>Serial.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Header\Serial.c</FilePath>
+            </File>
+            <File>
+              <FileName>Serial.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Header\Serial.h</FilePath>
             </File>
           </Files>
         </Group>

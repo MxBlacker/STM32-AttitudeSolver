@@ -6,11 +6,8 @@
 
 #include "stm32f10x.h"                  // Device header
 #include "Init.h"
-#include "Motor.h"
-#include "Serial.h"
 #include "OLED.h"
-#include "Sensor.h"
-#include "Menu.h"
+#include "MPU6050.h"
 
 /* ==============================================================================================
                                        枚举类型定义
@@ -315,42 +312,11 @@ void Set_OC_value(TIM_TypeDef *TIMx, uint8_t channel, int CCR_value)
                                        中断服务函数
    ============================================================================================== */
 
-MotorTypeDef LEFT_MOTOR = {
-    TIM3,
-    0,
-    0,
-    0,
-    0,
-}
-,RIGHT_MOTOR = {
-    TIM4,
-    0,
-    0,
-    0,
-    0,
-};
-
-PIDTypeDef LEFT_PID = {
-    1,                // 比例系数
-    1,                   // 积分系数  
-    1,                   // 微分系数
-    5,                // 积分限幅
-    0,                    // 积分项累计值
-    1000,          // 输出限幅
-    0,             // 当前误差
-    0,           // 上一次误差
-}, RIGHT_PID = {
-    1,                // 比例系数
-    1,                   // 积分系数  
-    1,                   // 微分系数
-    5,                // 积分限幅
-    0,                    // 积分项累计值
-    1000,          // 输出限幅
-    0,             // 当前误差
-    0,   
-};
-
 int Freq_Counter = 0;
+int16_t yaw, pitch, roll;
+
+MPU6050_Data Data;
+
 /**
  * @brief TIM2中断服务函数
  * @note Freq_Counter用于定时，
@@ -362,7 +328,9 @@ void TIM2_IRQHandler(void)
         if(Freq_Counter >= 10){
 			Freq_Counter = 0;
             //////////////////////////////
-
+			MPU6050_GetData(&Data.acc_x, &Data.acc_y, &Data.acc_z, &Data.gyro_x ,&Data.gyro_y, &Data.gyro_z);
+			ComplementaryFilter_Update(Data);
+            Get_Euler_Angles(&roll, &pitch, &yaw);
             //////////////////////////////
         }
         TIM_ClearITPendingBit(TIM2, TIM_IT_Update);
