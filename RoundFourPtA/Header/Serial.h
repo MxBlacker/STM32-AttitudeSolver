@@ -10,4 +10,6 @@ void Serial_Printf(char * format, ...);
 uint8_t Serial_GetRxFlag(void);
 int16_t Transfer_RxData(void);
 
+void Get_Euler(char * yaw, char * pitch, char * roll);
+
 #endif

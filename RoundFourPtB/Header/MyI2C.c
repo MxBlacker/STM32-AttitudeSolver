@@ -76,6 +76,7 @@ uint8_t MyI2C_ReceiveByte(void){
         MyI2C_W_SCL(1);
         if(MyI2C_R_SDA() == 1)
             Byte |= (0x80 >> i);
+		MyI2C_W_SCL(0);
     }
 
     return Byte;
@@ -101,5 +102,6 @@ uint8_t MyI2C_ReceiveAck(void){
     MyI2C_W_SCL(0);
     AckBit = MyI2C_R_SDA();
     MyI2C_W_SCL(0);
-    
+    return AckBit;
+	
 }

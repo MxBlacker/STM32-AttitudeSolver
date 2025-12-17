@@ -32,4 +32,8 @@ void backward(void);
 void Refresh_Menu_Data(void);
 void Menu_SaveData(void);
 
+void Menu_ShowConnected(void);
+void Menu_ShowDisconnected(void);
+void Menu_Update_Euler(void);
+
 #endif

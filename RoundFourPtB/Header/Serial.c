@@ -1,13 +1,14 @@
 #include "stm32f10x.h"                  // Device header
 #include <stdio.h>
 #include <stdarg.h>
+#include <string.h>
 #include "Init.h"
 
-#define USART_TX_PIN GPIO_Pin_0
-#define USART_RX_PIN GPIO_Pin_1
-#define USART_PORT GPIOB
+#define USART_TX_PIN GPIO_Pin_9
+#define USART_RX_PIN GPIO_Pin_10
+#define USART_PORT GPIOA
 
-uint8_t Serial_RxData[6];
+uint8_t Serial_RxData[12];
 int Serial_RxFlag = 0;
 
 /* ==============================================================================================
@@ -43,12 +44,12 @@ void USART1_Serial_Init(void)
        ====================================================================== */
     
     USART_InitTypeDef USART_InitStructure;
-    USART_InitStructure.USART_BaudRate = 9600;                           // 波特率
+    USART_InitStructure.USART_BaudRate = 9600;                                      // 波特率
     USART_InitStructure.USART_HardwareFlowControl = USART_HardwareFlowControl_None; // 无硬件流控
-    USART_InitStructure.USART_Mode = USART_Mode_Rx | USART_Mode_Tx;      // 收发模式
-    USART_InitStructure.USART_Parity = USART_Parity_No;                  // 无校验位
-    USART_InitStructure.USART_StopBits = USART_StopBits_1;               // 1停止位
-    USART_InitStructure.USART_WordLength = USART_WordLength_8b;          // 8数据位
+    USART_InitStructure.USART_Mode = USART_Mode_Rx | USART_Mode_Tx;                 // 收发模式
+    USART_InitStructure.USART_Parity = USART_Parity_No;                             // 无校验位
+    USART_InitStructure.USART_StopBits = USART_StopBits_1;                          // 1停止位
+    USART_InitStructure.USART_WordLength = USART_WordLength_8b;                     // 8数据位
     
     USART_Init(USART1, &USART_InitStructure);
 
@@ -140,7 +141,7 @@ void Serial_Printf(char *format, ...)
  */
 uint8_t Serial_GetRxFlag(void)
 {
-    if (Serial_RxFlag == 1) {
+    if (Serial_RxFlag == 1){
         Serial_RxFlag = 0;   // 读取后清除标志
         return 1;
     }
@@ -151,18 +152,38 @@ uint8_t Serial_GetRxFlag(void)
                                         中断服务函数
    ============================================================================================== */
 
+int heartbeat_received;
+char heartbeat_check;
+
 void USART1_IRQHandler(void) 
 {
     static uint8_t Rx_State = 0;    // 接收状态机状态
     static uint8_t index = 0;       // 数据缓冲区索引
-    
     // 检查接收中断标志
     if (USART_GetITStatus(USART1, USART_IT_RXNE) == SET) {
 		////////////////////////////////////////////////////////
         uint8_t RxData = USART_ReceiveData(USART1);
-        
 		
-        
+		if(Rx_State == 0){
+			if(RxData == '@'){ // 等待包头
+				Rx_State = 1;
+				index = 0;
+			}
+		}else if(Rx_State == 1){
+			if(RxData == '$'){ // 等待包尾
+				Rx_State = 0;
+				if(Serial_RxData[0] == 'H'){
+					heartbeat_received = 1;
+					heartbeat_check = Serial_RxData[1];
+				}
+			}else if(index < sizeof(Serial_RxData) - 1) { // 防止数组越界
+				Serial_RxData[index] = RxData;
+				index++;
+            } else {
+				Rx_State = 0;
+			}
+		}
+		
         /////////////////////////////////////////////////////////
         USART_ClearITPendingBit(USART1, USART_IT_RXNE);
     }

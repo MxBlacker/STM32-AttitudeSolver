@@ -10,10 +10,9 @@
 
 /**
  * @brief 串口接收数据缓冲区
- * @note 虽然分配了6字节空间，但速度值范围-1000~1000实际需要5字节
- *       格式: "@数据%" 或 "@-数据%"
+ * @note 格式: "@XXXYYYZZZ$" 或 "@XXXYYYZZZ$"
  */
-uint8_t Serial_RxData[6];
+uint8_t Serial_RxData[14];
 
 /**
  * @brief 串口接收完成标志
@@ -158,39 +157,38 @@ uint8_t Serial_GetRxFlag(void)
     return 0;
 }
 
-/**
- * @brief 转换接收数据为整数值
- * @return 转换后的16位有符号整数
- * @note 支持负数格式，如"@-123%" 转换为 -123
- */
-int16_t Transfer_RxData(void)
-{    
-    int index = 0, sign = 1;
-    
-    // 检查符号位
-    if (Serial_RxData[index] == '-') {
-        sign = -1; 
-        index++;
-    } 
-    
-    // 转换数字部分
-    int16_t num_data = 0;
-    for (; Serial_RxData[index] != '\0'; index++) {
-        num_data = num_data * 10 + (Serial_RxData[index] - '0');
-    }
-    
-    return num_data * sign;
+void Get_Euler(char * yaw, char * pitch, char * roll){
+	
+	yaw[0] = Serial_RxData[0];
+	yaw[1] = Serial_RxData[1];
+	yaw[2] = Serial_RxData[2];
+	yaw[3] = Serial_RxData[3];
+	yaw[4] = '\0';
+	
+	pitch[0] = Serial_RxData[4];
+	pitch[1] = Serial_RxData[5];
+	pitch[2] = Serial_RxData[6];
+	pitch[3] = Serial_RxData[7];
+	pitch[4] = '\0';
+	
+	roll[0] = Serial_RxData[8];
+	roll[1] = Serial_RxData[9];
+	roll[2] = Serial_RxData[10];
+	roll[3] = Serial_RxData[11];
+	roll[4] = '\0';
+	
 }
 
 /* ==============================================================================================
                                         中断服务函数
    ============================================================================================== */
 
+
 /**
  * @brief USART1中断服务函数
- * @note 使用状态机解析数据包，格式: "@数据%"
+ * @note 使用状态机解析数据包，格式: "@数据$"
  *       状态0: 等待包头'@'
- *       状态1: 接收数据，遇到'%'结束
+ *       状态1: 接收数据，遇到'$'结束
  */
 void USART1_IRQHandler(void) 
 {
@@ -201,39 +199,26 @@ void USART1_IRQHandler(void)
     if (USART_GetITStatus(USART1, USART_IT_RXNE) == SET) {
         uint8_t RxData = USART_ReceiveData(USART1);
         
-        switch (Rx_State) {
-            case 0: // 状态0: 等待包头'@'
-                if (RxData == '@') {
-                    Rx_State = 1;   // 进入数据接收状态
-                    index = 0;      // 重置缓冲区索引
-                }
-                break;
-                
-            case 1: // 状态1: 接收数据
-                if (RxData == '%') { 
-                    // 收到包尾，完成接收
-                    Serial_RxData[index] = '\0';    // 添加字符串结束符
-                    Rx_State = 0;                   // 返回等待状态
-                    Serial_RxFlag = 1;              // 设置接收完成标志
-                } 
-                else if (index < sizeof(Serial_RxData) - 1) { 
-                    // 正常数据，存入缓冲区
-                    Serial_RxData[index++] = RxData;
-                } 
-                else { 
-                    // 数据过长，重置状态机
-                    Rx_State = 0;
-                }
-                break;
-        }
+		if(Rx_State == 0){
+			if(RxData == '@'){ // 等待包头
+				Rx_State = 1;
+				index = 0;
+			}
+		}else if(Rx_State == 1){
+			if(RxData == '$'){ // 等待包尾
+				Rx_State = 0;
+				Serial_RxFlag = 1;
+			}else if(index < sizeof(Serial_RxData) - 1) { // 防止数组越界
+				Serial_RxData[index] = RxData;
+				index++;
+            } else {
+				Rx_State = 0;
+			}
+		}
         
         // 清除中断标志
         USART_ClearITPendingBit(USART1, USART_IT_RXNE);
     }
 }
 
-// 使用示例:
-// if (Serial_GetRxFlag() == 1) {
-//     int16_t speed = Transfer_RxData();
-//     Serial_Printf("Received speed: %d\r\n", speed);
-// }
+

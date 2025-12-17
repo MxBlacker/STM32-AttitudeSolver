@@ -8,6 +8,7 @@
 #include "Init.h"
 #include "OLED.h"
 #include "MPU6050.h"
+#include "Attitude.h"
 
 /* ==============================================================================================
                                        枚举类型定义
@@ -308,15 +309,14 @@ void Set_OC_value(TIM_TypeDef *TIMx, uint8_t channel, int CCR_value)
     }
 }
 
+float yaw, pitch, roll;
+int yaw_offset;
+
 /* ==============================================================================================
                                        中断服务函数
    ============================================================================================== */
 
 int Freq_Counter = 0;
-int16_t yaw, pitch, roll;
-
-MPU6050_Data Data;
-
 /**
  * @brief TIM2中断服务函数
  * @note Freq_Counter用于定时，
@@ -325,12 +325,13 @@ void TIM2_IRQHandler(void)
 {
     if (TIM_GetITStatus(TIM2, TIM_IT_Update) != RESET) {
 		Freq_Counter++;
-        if(Freq_Counter >= 10){
+		//OLED_ShowNum(3, 7, Freq_Counter, 4);
+        if(Freq_Counter >= 2500){
 			Freq_Counter = 0;
             //////////////////////////////
-			MPU6050_GetData(&Data.acc_x, &Data.acc_y, &Data.acc_z, &Data.gyro_x ,&Data.gyro_y, &Data.gyro_z);
-			ComplementaryFilter_Update(Data);
-            Get_Euler_Angles(&roll, &pitch, &yaw);
+			
+			yaw_offset += 1;
+			
             //////////////////////////////
         }
         TIM_ClearITPendingBit(TIM2, TIM_IT_Update);

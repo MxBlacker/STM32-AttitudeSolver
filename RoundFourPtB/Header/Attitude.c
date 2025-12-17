@@ -1,20 +1,29 @@
+#include <math.h>
 #include "stm32f10x.h"                  // Device header
 #include "MPU6050.h"
-#include <math.h>
 
 // 姿态解算结构体
-typedef struct{
-    float roll;
-    float pitch;
-    float yaw;
+typedef struct {
+    float roll;    // X轴旋转角（度）
+    float pitch;   // Y轴旋转角（度）
+    float yaw;     // Z轴旋转角（度）
 } Attitude_t;
 
-// 常量定义
-#define GYRO_SCALE      131.0f    // ±250dps灵敏度
-#define ACC_SCALE       16384.0f  // ±2g灵敏度
-#define RAD_TO_DEG      57.29578f // 弧度转角度
-#define DT              0.01f     // 10ms采样周期
-#define ALPHA           0.96f     // 互补滤波系数
+// ==================== 根据最大量程修正的常量 ====================
+// 你的MPU6050配置：ACCEL_CONFIG=0x18, GYRO_CONFIG=0x18
+
+// 陀螺仪：±2000°/s，灵敏度16.4 LSB/(°/s)
+// 计算公式：度/秒 = 原始值 / 灵敏度
+#define GYRO_SCALE          (2000.0f / 32768.0f)  // ±2000°/s量程
+
+// 加速度计：±16g，灵敏度2048 LSB/g  
+// 计算公式：g值 = 原始值 / 灵敏度
+#define ACC_SCALE           (16.0f / 32768.0f)    // ±16g量程
+
+// 其他常量
+#define RAD_TO_DEG          57.2957795f  // 180/π
+#define DT                  0.01f        // 10ms采样周期（100Hz）
+#define ALPHA               0.96f        // 互补滤波系数
 
 // 全局姿态变量
 Attitude_t attitude;
@@ -26,21 +35,18 @@ void Attitude_Init(void) {
     attitude.yaw = 0.0f;
 }
 
-// 互补滤波姿态解算
+// 互补滤波姿态解算（已修正最大量程）
 void ComplementaryFilter_Update(MPU6050_Data* mpu_data) {
-    float ax, ay, az;  // 加速度计值 (g)
-    float gx, gy, gz;  // 陀螺仪值 (度/秒)
+    // 1. 根据最大量程转换原始数据
+    float ax = (float)mpu_data->acc_x * ACC_SCALE;   // 单位：g
+    float ay = (float)mpu_data->acc_y * ACC_SCALE;
+    float az = (float)mpu_data->acc_z * ACC_SCALE;
     
-    // 1. 原始数据归一化
-    ax = (float)mpu_data->acc_x / ACC_SCALE;
-    ay = (float)mpu_data->acc_y / ACC_SCALE;
-    az = (float)mpu_data->acc_z / ACC_SCALE;
+    float gx = (float)mpu_data->gyro_x * GYRO_SCALE; // 单位：度/秒
+    float gy = (float)mpu_data->gyro_y * GYRO_SCALE;
+    float gz = (float)mpu_data->gyro_z * GYRO_SCALE;
     
-    gx = (float)mpu_data->gyro_x / GYRO_SCALE;
-    gy = (float)mpu_data->gyro_y / GYRO_SCALE;
-    gz = (float)mpu_data->gyro_z / GYRO_SCALE;
-    
-    // 2. 从加速度计计算倾斜角（排除yaw）
+    // 2. 从加速度计计算倾斜角
     // 加速度计roll角（绕X轴）
     float acc_roll = atan2f(ay, sqrtf(ax*ax + az*az + 0.0001f)) * RAD_TO_DEG;
     
@@ -68,9 +74,9 @@ void ComplementaryFilter_Update(MPU6050_Data* mpu_data) {
     if(attitude.yaw < -180.0f) attitude.yaw += 360.0f;
 }
 
-// 获取当前欧拉角（用于OLED显示）
+// 获取当前欧拉角
 void Get_Euler_Angles(float* roll, float* pitch, float* yaw) {
-    *roll = attitude.roll;
-    *pitch = attitude.pitch;
+    *roll = attitude.roll + 1;
+    *pitch = attitude.pitch - 7;
     *yaw = attitude.yaw;
 }

@@ -10,6 +10,7 @@
 #include "Delay.h"
 #include "AD.h"
 #include "W25Q64.h"
+#include "Serial.h"
 
 /* ==============================================================================================
                                         枚举类型定义
@@ -126,7 +127,7 @@ Interface_TypeDef interface[100] = {
     },
     [MENU_IMU] = {    // IMU界面
         .option_count = 3,
-        .option_text = {"Pitch:", "Roll:", "Yaw:", ""},
+        .option_text = {"Roll:", "Pitch:", "Yaw:", ""},
         .option_mode = {PURE_TEXT, PURE_TEXT, PURE_TEXT, NONE_MODE},
         .option_value = {-1, -1, -1, -1},
         .value_range = {-1, -1, -1, -1},
@@ -201,6 +202,17 @@ void Refresh_Menu_Data(void){
         for(int i = 0;i < 3;i++)
             OLED_ShowNum(i + 1, 11, Truer_DataArray[i], 4);
     }
+	
+}
+
+void Menu_Update_Euler(void){
+	if(current_interface == MENU_IMU){
+		char yaw[5],pitch[5],roll[5];
+		Get_Euler(yaw, pitch, roll);
+		OLED_ShowString(1, 10, yaw);
+		OLED_ShowString(2, 10, pitch);
+		OLED_ShowString(3, 10, roll);
+	}
 }
 
 void Encode_Array(uint16_t* Array, uint8_t *Truer_Array, uint16_t Count){
@@ -224,6 +236,14 @@ void Menu_SaveData(void){
         W25Q64_SectorErase(0x000000);
         OLED_ShowString(4, 1, "CLEARD!");
     }
+}
+
+void Menu_ShowConnected(void){
+	OLED_ShowChar(4, 15, '+');
+}
+
+void Menu_ShowDisconnected(void){
+	OLED_ShowChar(4, 15, '-');
 }
 
 /* ==============================================================================================

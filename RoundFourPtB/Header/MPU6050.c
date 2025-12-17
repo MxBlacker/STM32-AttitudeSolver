@@ -7,6 +7,7 @@
 #include "stm32f10x.h"                  // Device header
 #include "MyI2C.h"
 #include "MPU6050_Reg.h"
+#include "Delay.h"
 
 void MPU6050_WriteReg(uint8_t RegAddress, uint8_t Data){
 	

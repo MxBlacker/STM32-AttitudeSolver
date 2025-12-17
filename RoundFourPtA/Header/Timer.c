@@ -316,6 +316,7 @@ void Set_OC_value(TIM_TypeDef *TIMx, uint8_t channel, int CCR_value)
 int Freq_Counter = 0;
 int Prev_Button[3], Cur_Button[3];
 int Hold_Counter = 0;
+int HeartBeat_Counter = 0;
 
 /**
  * @brief TIM2中断服务函数
@@ -328,12 +329,13 @@ void TIM2_IRQHandler(void)
         if(Freq_Counter >= 10){
 			Freq_Counter = 0;
             //////////////////////////////
+			
             Refresh_Menu_Data();
             Prev_Button[0] = Cur_Button[0];
             Prev_Button[1] = Cur_Button[1];
             Prev_Button[2] = Cur_Button[2];
-            Cur_Button[0] = GPIO_ReadInputDataBit(GPIOB, GPIO_Pin_15);
-            Cur_Button[1] = GPIO_ReadInputDataBit(GPIOA, GPIO_Pin_9);
+            Cur_Button[0] = GPIO_ReadInputDataBit(GPIOB, GPIO_Pin_12);
+            Cur_Button[1] = GPIO_ReadInputDataBit(GPIOB, GPIO_Pin_15);
             Cur_Button[2] = GPIO_ReadInputDataBit(GPIOA, GPIO_Pin_11);
 
             for(int i = 0;i < 3;i++){
@@ -361,6 +363,7 @@ void TIM2_IRQHandler(void)
                     Hold_Counter = 0;
                 }
             }
+			
             //////////////////////////////
         }
         TIM_ClearITPendingBit(TIM2, TIM_IT_Update);
